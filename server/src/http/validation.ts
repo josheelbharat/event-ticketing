@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CATEGORIES } from '../domain.js';
+import { CATEGORIES, MAX_SEATS } from '../domain.js';
 import { notFound, validationError } from '../errors.js';
 
 /** Validates untrusted input, turning schema issues into a 400 with per-field messages. */
@@ -56,12 +56,23 @@ export const eventSchema = z.object({
     .datetime({ offset: true, error: 'Use an ISO 8601 date-time with a time zone' })
     .transform((value) => new Date(value)),
   ticketPrice: price,
-  seatsAvailable: z.number().int('Seats must be a whole number').min(0).max(1_000_000),
+  seatsAvailable: z.number().int('Seats must be a whole number').min(0).max(MAX_SEATS),
 });
 
 export const eventUpdateSchema = eventSchema
   .partial()
   .refine((changes) => Object.keys(changes).length > 0, 'Send at least one field to update');
+
+/** A count of tickets or seats. Strings such as "2" are deliberately refused. */
+const count = (label: string) =>
+  z
+    .number(`${label} must be a whole number`)
+    .int(`${label} must be a whole number`)
+    .min(1, `${label} must be at least 1`)
+    .max(MAX_SEATS);
+
+export const bookingSchema = z.object({ tickets: count('Tickets') });
+export const addSeatsSchema = z.object({ seats: count('Seats') });
 
 /** A search bound given as a date (`YYYY-MM-DD`, UTC) or a full date-time. */
 const searchBound = (endOfDay: boolean) =>

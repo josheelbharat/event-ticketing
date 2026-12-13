@@ -1,8 +1,17 @@
-import { hasStarted, type Event, type EventDetails, type EventFilters } from '../domain.js';
+import { hasStarted, MAX_SEATS, type Event, type EventDetails, type EventFilters } from '../domain.js';
 import { conflict, notFound, validationError } from '../errors.js';
+import type { Transaction } from '../db.js';
+import type { BookingRepository } from '../repositories/bookings.js';
 import type { EventRepository } from '../repositories/events.js';
 
-export function createEventService(events: EventRepository, clock: () => Date) {
+interface EventDependencies {
+  events: EventRepository;
+  bookings: BookingRepository;
+  transaction: Transaction;
+  clock: () => Date;
+}
+
+export function createEventService({ events, bookings, transaction, clock }: EventDependencies) {
   const getOrFail = (id: number): Event => {
     const event = events.findById(id);
     if (!event) throw notFound('Event not found');
@@ -45,9 +54,24 @@ export function createEventService(events: EventRepository, clock: () => Date) {
       return events.update(id, next);
     },
 
+    addSeats(id: number, seats: number): Event {
+      return transaction(() => {
+        if (getOrFail(id).seatsAvailable + seats > MAX_SEATS) {
+          throw validationError(`seats: An event cannot exceed ${MAX_SEATS} seats`);
+        }
+        events.releaseSeats(id, seats);
+        return getOrFail(id);
+      });
+    },
+
+    /** Removing an event that has not happened yet also cancels its bookings. */
     remove(id: number): void {
-      getOrFail(id);
-      events.softDelete(id, clock());
+      transaction(() => {
+        const event = getOrFail(id);
+        const now = clock();
+        if (!hasStarted(event.startsAt, now)) bookings.cancelAllForEvent(id);
+        events.softDelete(id, now);
+      });
     },
   };
 }

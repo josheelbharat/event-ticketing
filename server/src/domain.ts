@@ -26,6 +26,23 @@ export interface Event extends EventDetails {
   id: number;
 }
 
+export type BookingStatus = 'confirmed' | 'cancelled';
+
+export interface BookingRecord {
+  id: number;
+  userId: number;
+  tickets: number;
+  totalPrice: number;
+  status: BookingStatus;
+  bookedAt: Date;
+  event: Pick<Event, 'id' | 'code' | 'name' | 'venue' | 'category' | 'startsAt'>;
+}
+
+/** A booking as shown to its owner. */
+export type Booking = Omit<BookingRecord, 'userId'> & { cancellable: boolean };
+
+export const MAX_SEATS = 1_000_000;
+
 export interface EventFilters {
   name?: string;
   venue?: string;

@@ -2,6 +2,14 @@ import BetterSqlite3 from 'better-sqlite3';
 
 export type Database = BetterSqlite3.Database;
 
+/** Runs `work` atomically: it commits on return and rolls back on throw. */
+export type Transaction = <T>(work: () => T) => T;
+
+export const transactionOn =
+  (db: Database): Transaction =>
+  (work) =>
+    db.transaction(work).immediate();
+
 const SCHEMA = `
   CREATE TABLE IF NOT EXISTS users (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -26,6 +34,17 @@ const SCHEMA = `
   -- Codes are unique among live events; a deleted event releases its code.
   CREATE UNIQUE INDEX IF NOT EXISTS events_live_code ON events (code) WHERE deleted_at IS NULL;
   CREATE INDEX IF NOT EXISTS events_starts_at ON events (starts_at);
+
+  CREATE TABLE IF NOT EXISTS bookings (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id     INTEGER NOT NULL REFERENCES users (id),
+    event_id    INTEGER NOT NULL REFERENCES events (id),
+    tickets     INTEGER NOT NULL CHECK (tickets >= 1),
+    total_minor INTEGER NOT NULL CHECK (total_minor >= 0),  -- price at booking time x tickets
+    booked_at   INTEGER NOT NULL,
+    status      TEXT NOT NULL DEFAULT 'confirmed' CHECK (status IN ('confirmed', 'cancelled'))
+  );
+  CREATE INDEX IF NOT EXISTS bookings_user ON bookings (user_id, booked_at);
 `;
 
 /** Opens (creating if needed) the SQLite database and applies the schema. */

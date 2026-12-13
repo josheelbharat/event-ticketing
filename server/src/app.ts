@@ -1,12 +1,15 @@
 import express, { type Express } from 'express';
 import helmet from 'helmet';
-import type { Database } from './db.js';
+import { transactionOn, type Database } from './db.js';
 import { authenticate, errorHandler, unknownRoute } from './http/middleware.js';
 import { authRoutes } from './http/routes/auth.js';
+import { bookingRoutes } from './http/routes/bookings.js';
 import { eventRoutes } from './http/routes/events.js';
+import { createBookingRepository } from './repositories/bookings.js';
 import { createEventRepository } from './repositories/events.js';
 import { createUserRepository } from './repositories/users.js';
 import { createAuthService } from './services/auth.js';
+import { createBookingService } from './services/bookings.js';
 import { createEventService } from './services/events.js';
 
 export interface AppDependencies {
@@ -26,14 +29,22 @@ export function createApp({
   hashRounds = 12,
 }: AppDependencies): Express {
   const auth = createAuthService(createUserRepository(db), { jwtSecret, hashRounds });
-  const events = createEventService(createEventRepository(db), clock);
+  const shared = {
+    events: createEventRepository(db),
+    bookings: createBookingRepository(db),
+    transaction: transactionOn(db),
+    clock,
+  };
+  const events = createEventService(shared);
+  const bookings = createBookingService(shared);
 
   const app = express();
   app.use(helmet());
   app.use(express.json({ limit: '32kb' }));
 
   app.use('/api/auth', authRoutes(auth));
-  app.use('/api/events', authenticate(auth), eventRoutes(events));
+  app.use('/api/events', authenticate(auth), eventRoutes(events, bookings));
+  app.use('/api/bookings', authenticate(auth), bookingRoutes(bookings));
   app.use('/api', unknownRoute);
   app.use(errorHandler);
 

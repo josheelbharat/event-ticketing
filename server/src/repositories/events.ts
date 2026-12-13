@@ -79,6 +79,24 @@ export function createEventRepository(db: Database) {
       return findById(id)!;
     },
 
+    /** Atomically takes seats; returns false (changing nothing) if too few remain. */
+    reserveSeats(id: number, count: number): boolean {
+      const { changes } = db
+        .prepare(
+          `UPDATE events SET seats_available = seats_available - @count
+           WHERE id = @id AND seats_available >= @count`,
+        )
+        .run({ id, count });
+      return changes === 1;
+    },
+
+    releaseSeats(id: number, count: number): void {
+      db.prepare('UPDATE events SET seats_available = seats_available + ? WHERE id = ?').run(
+        count,
+        id,
+      );
+    },
+
     softDelete(id: number, deletedAt: Date): void {
       db.prepare('UPDATE events SET deleted_at = ? WHERE id = ?').run(deletedAt.getTime(), id);
     },
