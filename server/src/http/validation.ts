@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { validationError } from '../errors.js';
+import { CATEGORIES } from '../domain.js';
+import { notFound, validationError } from '../errors.js';
 
 /** Validates untrusted input, turning schema issues into a 400 with per-field messages. */
 export function parse<T>(schema: z.ZodType<T>, input: unknown): T {
@@ -32,3 +33,73 @@ export const loginSchema = z.object({
   email,
   password: z.string().min(1, 'Password is required'),
 });
+
+const text = (label: string, max: number) =>
+  z.string().trim().min(1, `${label} is required`).max(max);
+
+const price = z
+  .number('Ticket price must be a number')
+  .min(0, 'Price cannot be negative')
+  .max(10_000_000)
+  .refine((v) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6, 'Use at most two decimal places');
+
+export const eventSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z0-9_-]{2,20}$/, 'Use 2-20 letters, digits, hyphens or underscores'),
+  name: text('Name', 120),
+  venue: text('Venue', 120),
+  category: z.enum(CATEGORIES, `Category must be one of: ${CATEGORIES.join(', ')}`),
+  startsAt: z.iso
+    .datetime({ offset: true, error: 'Use an ISO 8601 date-time with a time zone' })
+    .transform((value) => new Date(value)),
+  ticketPrice: price,
+  seatsAvailable: z.number().int('Seats must be a whole number').min(0).max(1_000_000),
+});
+
+export const eventUpdateSchema = eventSchema
+  .partial()
+  .refine((changes) => Object.keys(changes).length > 0, 'Send at least one field to update');
+
+/** A search bound given as a date (`YYYY-MM-DD`, UTC) or a full date-time. */
+const searchBound = (endOfDay: boolean) =>
+  z
+    .union([z.iso.date(), z.iso.datetime({ offset: true })], 'Enter a valid date')
+    .transform((value) =>
+      new Date(value.length === 10 && endOfDay ? `${value}T23:59:59.999Z` : value),
+    );
+
+const priceFilter = z.coerce.number('Price must be a number').min(0);
+
+export const searchSchema = z.preprocess(
+  // Empty form fields arrive as "", which means "no filter".
+  (query) => Object.fromEntries(Object.entries(query as object).filter(([, v]) => v !== '')),
+  z
+    .object({
+      name: z.string(),
+      venue: z.string(),
+      category: z.enum(CATEGORIES),
+      from: searchBound(false),
+      to: searchBound(true),
+      minPrice: priceFilter,
+      maxPrice: priceFilter,
+      includePast: z.enum(['true', 'false']).transform((v) => v === 'true'),
+    })
+    .partial()
+    .refine((q) => !(q.from && q.to && q.from > q.to), {
+      path: ['to'],
+      message: 'End date is before the start date',
+    })
+    .refine(
+      (q) => q.minPrice === undefined || q.maxPrice === undefined || q.minPrice <= q.maxPrice,
+      { path: ['maxPrice'], message: 'Maximum price is below the minimum' },
+    ),
+);
+
+/** Route ids must be positive integers; anything else cannot match a record. */
+export function parseId(raw: unknown): number {
+  if (typeof raw !== 'string' || !/^[1-9]\d{0,14}$/.test(raw)) throw notFound('Resource not found');
+  return Number(raw);
+}

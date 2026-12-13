@@ -10,6 +10,22 @@ const SCHEMA = `
     password_hash TEXT NOT NULL,
     role          TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin'))
   );
+
+  CREATE TABLE IF NOT EXISTS events (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    code            TEXT NOT NULL COLLATE NOCASE,
+    name            TEXT NOT NULL,
+    venue           TEXT NOT NULL,
+    category        TEXT NOT NULL,
+    starts_at       INTEGER NOT NULL,          -- epoch milliseconds, UTC
+    price_minor     INTEGER NOT NULL CHECK (price_minor >= 0),  -- paise, avoids float maths
+    seats_available INTEGER NOT NULL CHECK (seats_available >= 0),
+    deleted_at      INTEGER                    -- soft delete keeps booking history intact
+  );
+
+  -- Codes are unique among live events; a deleted event releases its code.
+  CREATE UNIQUE INDEX IF NOT EXISTS events_live_code ON events (code) WHERE deleted_at IS NULL;
+  CREATE INDEX IF NOT EXISTS events_starts_at ON events (starts_at);
 `;
 
 /** Opens (creating if needed) the SQLite database and applies the schema. */
