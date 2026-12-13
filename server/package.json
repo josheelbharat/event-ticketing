@@ -4,14 +4,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch src/server.ts",
-    "seed": "tsx src/seed.ts",
+    "dev": "tsx watch --env-file-if-exists=.env src/server.ts",
+    "seed": "tsx --env-file-if-exists=.env src/seed.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit",
     "build": "tsc -p tsconfig.build.json",
-    "start": "node dist/server.js"
+    "start": "node --env-file-if-exists=.env dist/server.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

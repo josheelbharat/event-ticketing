@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
 import { transactionOn, type Database } from './db.js';
@@ -19,6 +20,8 @@ export interface AppDependencies {
   clock?: () => Date;
   /** bcrypt cost factor; lowered in tests for speed. */
   hashRounds?: number;
+  /** Built frontend to serve alongside the API (production). */
+  staticDir?: string;
 }
 
 /** Composition root: wires repositories, services and routes together. */
@@ -27,6 +30,7 @@ export function createApp({
   jwtSecret,
   clock = () => new Date(),
   hashRounds = 12,
+  staticDir,
 }: AppDependencies): Express {
   const auth = createAuthService(createUserRepository(db), { jwtSecret, hashRounds });
   const shared = {
@@ -47,6 +51,13 @@ export function createApp({
   app.use('/api/events', signedIn, eventRoutes(events, bookings));
   app.use('/api/bookings', signedIn, bookingRoutes(bookings));
   app.use('/api', unknownRoute);
+
+  if (staticDir) {
+    app.use(express.static(staticDir));
+    // Client-side routes such as /bookings must load the single-page app.
+    app.get('/{*path}', (_req, res) => res.sendFile(join(staticDir, 'index.html')));
+  }
+
   app.use(errorHandler);
 
   return app;

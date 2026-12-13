@@ -1,3 +1,5 @@
+import { mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
 import BetterSqlite3 from 'better-sqlite3';
 
 export type Database = BetterSqlite3.Database;
@@ -49,6 +51,7 @@ const SCHEMA = `
 
 /** Opens (creating if needed) the SQLite database and applies the schema. */
 export function openDatabase(filename: string): Database {
+  if (filename !== ':memory:') mkdirSync(dirname(filename), { recursive: true });
   const db = new BetterSqlite3(filename);
   db.pragma('journal_mode = WAL');
   db.pragma('foreign_keys = ON');
