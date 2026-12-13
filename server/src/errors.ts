@@ -13,6 +13,9 @@ export class AppError extends Error {
 
 export const validationError = (message: string, details?: Record<string, string>) =>
   new AppError(400, 'VALIDATION_ERROR', message, details);
+/** A validation failure on one named field. */
+export const fieldError = (field: string, message: string) =>
+  validationError(`${field}: ${message}`, { [field]: message });
 export const unauthorized = (message = 'Authentication required') =>
   new AppError(401, 'UNAUTHORIZED', message);
 export const forbidden = (message: string) => new AppError(403, 'FORBIDDEN', message);

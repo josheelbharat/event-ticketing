@@ -43,8 +43,9 @@ export function createApp({
   app.use(express.json({ limit: '32kb' }));
 
   app.use('/api/auth', authRoutes(auth));
-  app.use('/api/events', authenticate(auth), eventRoutes(events, bookings));
-  app.use('/api/bookings', authenticate(auth), bookingRoutes(bookings));
+  const signedIn = authenticate(auth);
+  app.use('/api/events', signedIn, eventRoutes(events, bookings));
+  app.use('/api/bookings', signedIn, bookingRoutes(bookings));
   app.use('/api', unknownRoute);
   app.use(errorHandler);
 
