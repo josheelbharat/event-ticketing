@@ -1,0 +1,27 @@
+{
+  "name": "event-ticketing",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "server",
+    "client"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c blue,magenta \"npm run dev -w server\" \"npm run dev -w client\"",
+    "seed": "npm run seed -w server",
+    "test": "npm run test --workspaces",
+    "test:coverage": "npm run test:coverage --workspaces",
+    "typecheck": "npm run typecheck --workspaces",
+    "build": "npm run build --workspaces",
+    "start": "npm run start -w server"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  },
+  "overrides": {
+    "rollup": "4.70.2"
+  }
+}
