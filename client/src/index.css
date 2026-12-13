@@ -1,0 +1,124 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-mist: #e8ecf5;
+  --color-ink: #161a3d;
+  --color-brand: #2433c9;
+  --color-danger: #b3261e;
+  --font-sans: 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-mist font-sans text-ink antialiased;
+  }
+  :focus-visible {
+    @apply outline-3 outline-offset-2 outline-[#f5b112];
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  .page-title {
+    @apply mb-6 font-display text-4xl font-extrabold tracking-tight;
+  }
+  .label {
+    @apply mb-1 block text-sm font-semibold;
+  }
+  .input {
+    @apply h-11 w-full min-w-0 rounded-lg border border-ink/25 bg-white px-3;
+  }
+  .btn-primary,
+  .btn-secondary,
+  .btn-danger {
+    @apply inline-flex h-11 items-center justify-center rounded-lg px-5 font-semibold;
+  }
+  .btn-primary {
+    @apply bg-brand text-white hover:bg-[#1b279f] disabled:bg-ink/10 disabled:text-ink/50;
+  }
+  .btn-secondary {
+    @apply border border-ink/25 bg-white hover:border-ink/60;
+  }
+  .btn-danger {
+    @apply bg-danger text-white hover:bg-[#8e1e18] disabled:opacity-50;
+  }
+  .btn-quiet {
+    @apply rounded-md px-2 py-1 font-semibold whitespace-nowrap text-brand hover:bg-brand/10;
+  }
+  .btn-step {
+    @apply size-11 rounded-lg border border-ink/25 text-xl font-semibold hover:border-ink/60;
+  }
+  .link {
+    @apply font-semibold text-brand underline underline-offset-4;
+  }
+  .nav-link {
+    @apply rounded-lg px-3 py-2 font-semibold text-ink/70 hover:bg-mist;
+  }
+  .nav-link.active {
+    @apply bg-ink text-white;
+  }
+
+  /* Ticket: a coloured stub, a punched notch at each end of the perforation. */
+  .ticket {
+    --stub: 6.5rem;
+    @apply flex overflow-hidden rounded-2xl bg-white;
+    mask:
+      radial-gradient(circle at var(--stub) 0, transparent 0.7rem, black 0.72rem) top / 100% 51%
+        no-repeat,
+      radial-gradient(circle at var(--stub) 100%, transparent 0.7rem, black 0.72rem) bottom / 100%
+        51% no-repeat;
+  }
+  .ticket-stub {
+    @apply flex shrink-0 flex-col items-center justify-center border-r-4 border-dotted border-white py-5;
+    width: var(--stub);
+  }
+  .stamp {
+    @apply inline-block -rotate-6 rounded-md border-3 border-danger px-3 py-1 font-display font-extrabold text-danger;
+  }
+
+  .dialog {
+    @apply m-auto max-h-[90vh] w-[min(32rem,calc(100vw-2rem))] rounded-2xl bg-white p-6 text-ink;
+  }
+  .dialog::backdrop {
+    @apply bg-ink/60;
+  }
+  .toast {
+    @apply fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md rounded-xl bg-ink px-5 py-3 text-center font-semibold text-white;
+  }
+
+  .admin-table {
+    @apply w-full text-left;
+  }
+  .admin-table th,
+  .admin-table td {
+    @apply px-4 py-3 align-middle;
+  }
+  .admin-table thead {
+    @apply border-b-2 border-ink/10 text-sm;
+  }
+  .admin-table tbody tr + tr {
+    @apply border-t border-ink/10;
+  }
+  /* Narrow screens: each row becomes a labelled block. */
+  @media (width < 48rem) {
+    .admin-table thead {
+      @apply sr-only;
+    }
+    .admin-table tr {
+      @apply block py-3;
+    }
+    .admin-table td {
+      @apply flex justify-between gap-4 py-1;
+    }
+    .admin-table td:first-child {
+      @apply block;
+    }
+    .admin-table td[data-label]::before {
+      content: attr(data-label);
+      @apply text-ink/60;
+    }
+  }
+}
